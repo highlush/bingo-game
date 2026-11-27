@@ -94,5 +94,29 @@ function createCard() {
     html += "</div>";
     document.getElementById("cardArea").innerHTML = html;
 }
-</script></body>
+</script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyBRYJMKJY4WJB8RGAiVaKEHE7IADrttPLc",
+  authDomain: "highbingo.firebaseapp.com",
+  projectId: "highbingo",
+  storageBucket: "highbingo.firebasestorage.app",
+  messagingSenderId: "517011540830",
+  appId: "1:517011540830:web:e5ad290fca0ef292a4ddcf",
+  measurementId: "G-BNM3G6VJT6"
+};  
+  // ኣብዚ ናትካ Firebase config ኣእቱ
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+console.log("Firebase connected!");
+</script>
+</body>
 </html>
