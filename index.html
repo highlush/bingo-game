@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Highlush Bingo</title>
+
+<title>HIGH LUSH BINGO</title>
 
 <style>
 body {
@@ -11,37 +12,71 @@ body {
     background: #edf2f7;
     text-align: center;
     margin: 0;
-    padding: 15px;
+    padding: 12px;
 }
-h1 {
-    color: #1565c0;
-}
+
+h1 { color: #1565c0; }
+
 .box {
     background: white;
-    padding: 20px;
-    margin: 15px auto;
-    max-width: 400px;
+    padding: 15px;
+    margin: 12px auto;
+    max-width: 420px;
     border-radius: 12px;
 }
+
+input, select {
+    padding: 12px;
+    margin: 7px;
+    width: 85%;
+    box-sizing: border-box;
+}
+
 button {
     background: #1565c0;
     color: white;
     border: none;
-    padding: 12px 20px;
+    padding: 12px 18px;
     margin: 5px;
     border-radius: 7px;
-    font-size: 16px;
+    font-size: 15px;
 }
-input {
-    padding: 12px;
-    width: 80%;
-    margin: 8px;
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    max-width: 380px;
+    margin: auto;
 }
+
+.cell {
+    background: #e3f2fd;
+    padding: 12px 2px;
+    font-weight: bold;
+    border-radius: 4px;
+}
+
+.header {
+    background: #1565c0;
+    color: white;
+}
+
+.marked {
+    background: #4caf50;
+    color: white;
+}
+
 #number {
-    font-size: 65px;
+    font-size: 55px;
     color: #e53935;
     font-weight: bold;
 }
+
+#admin, #player {
+    display: none;
+}
+
 </style>
 </head>
 
@@ -49,44 +84,252 @@ input {
 
 <h1>🎱 HIGH LUSH BINGO</h1>
 
-<div class="box" id="login">
-<h2>Admin Login</h2>
-<input type="password" id="pin" placeholder="Enter Admin PIN">
-<br>
-<button onclick="login()">Login</button>
-<p id="message"></p>
+<div class="box">
+
+<h2>Welcome</h2>
+
+<button onclick="showPlayer()">PLAYER</button>
+
+<button onclick="showLogin()">ADMIN</button>
+
 </div>
 
-<div class="box" id="admin" style="display:none">
+<!-- PLAYER SECTION -->
+
+<div class="box" id="player">
+
+<h2>PLAYER AREA</h2>
+
+<p>Select Group</p>
+
+<select id="group"></select>
+
+<p>Select Card Number</p>
+
+<select id="card"></select>
+
+<button onclick="showCard()">SHOW MY CARD</button>
+
+<div id="myCard"></div>
+
+<button onclick="goHome()">HOME</button>
+
+</div>
+
+<!-- ADMIN LOGIN -->
+
+<div class="box" id="login">
+
+<h2>Admin Login</h2>
+
+<input type="password"
+id="pin"
+placeholder="Enter Admin PIN">
+
+<button onclick="login()">LOGIN</button>
+
+<p id="message"></p>
+
+</div>
+
+<!-- ADMIN PANEL -->
+
+<div class="box" id="admin">
+
 <h2>ADMIN CONTROL PANEL</h2>
 
-<h3>Current Bingo Number</h3>
+<h3>Current Number</h3>
+
 <div id="number">--</div>
 
 <button onclick="startGame()">START GAME</button>
+
 <button onclick="callNumber()">CALL NUMBER</button>
+
 <button onclick="resetGame()">RESET GAME</button>
 
 <h3>Called Numbers</h3>
+
 <div id="called"></div>
-</div><script>
+
+<button onclick="goHome()">HOME</button>
+
+</div>
+
+<script>
+
+// GAME DATA
 
 let numbers = [];
 let calledNumbers = [];
 let gameStarted = false;
 
+// NAVIGATION
+
+function showPlayer() {
+    hideAll();
+    document.getElementById("player").style.display = "block";
+}
+
+function showLogin() {
+    hideAll();
+    document.getElementById("login").style.display = "block";
+}
+
+function hideAll() {
+    document.getElementById("player").style.display = "none";
+    document.getElementById("login").style.display = "none";
+    document.getElementById("admin").style.display = "none";
+}
+
+function goHome() {
+    hideAll();
+}
+
+// CREATE 100 GROUPS
+
+let groupSelect = document.getElementById("group");
+
+for(let i = 1; i <= 100; i++) {
+    let option = document.createElement("option");
+    option.value = i;
+    option.textContent = "GROUP " + i;
+    groupSelect.appendChild(option);
+}
+
+// CREATE 100 CARDS
+
+let cardSelect = document.getElementById("card");
+
+for(let i = 1; i <= 100; i++) {
+    let option = document.createElement("option");
+    option.value = i;
+    option.textContent = "CARD " + i;
+    cardSelect.appendChild(option);
+}
+
+// SEEDED RANDOM GENERATOR
+
+function randomGenerator(seed) {
+    return function() {
+        seed |= 0;
+        seed = seed + 0x6D2B79F5 | 0;
+
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+}
+
+// GENERATE BINGO CARD
+
+function generateCard(id) {
+
+    let random = randomGenerator(id * 7919 + 12345);
+
+    let ranges = [
+        [1,15],
+        [16,30],
+        [31,45],
+        [46,60],
+        [61,75]
+    ];
+
+    let card = [];
+
+    for(let c = 0; c < 5; c++) {
+
+        let values = [];
+
+        for(let n = ranges[c][0]; n <= ranges[c][1]; n++) {
+            values.push(n);
+        }
+
+        for(let i = values.length - 1; i > 0; i--) {
+            let j = Math.floor(random() * (i + 1));
+
+            [values[i], values[j]] =
+            [values[j], values[i]];
+        }
+
+        card.push(values.slice(0,5));
+    }
+
+    card[2][2] = "FREE";
+
+    return card;
+}
+
+// SHOW SELECTED CARD
+
+function showCard() {
+
+    let group = Number(groupSelect.value);
+
+    let cardNumber = Number(cardSelect.value);
+
+    let globalNumber = (group - 1) * 100 + cardNumber;
+
+    let card = generateCard(globalNumber);
+
+    let html = `
+    <h3>GROUP ${group}</h3>
+    <h3>CARD #${String(globalNumber).padStart(4,'0')}</h3>
+    <div class="grid">
+    `;
+
+    ["B","I","N","G","O"].forEach(letter => {
+        html += `<div class="cell header">${letter}</div>`;
+    });
+
+    for(let r = 0; r < 5; r++) {
+
+        for(let c = 0; c < 5; c++) {
+
+            let value = card[c][r];
+
+            let marked =
+            calledNumbers.includes(value) ||
+            value === "FREE";
+
+            html += `
+            <div class="cell ${marked ? 'marked' : ''}">
+            ${value}
+            </div>
+            `;
+        }
+    }
+
+    html += "</div>";
+
+    document.getElementById("myCard").innerHTML = html;
+}
+
+// ADMIN LOGIN
+
 function login() {
+
     let pin = document.getElementById("pin").value;
 
     if(pin === "1234") {
-        document.getElementById("login").style.display = "none";
+
+        hideAll();
+
         document.getElementById("admin").style.display = "block";
+
     } else {
-        document.getElementById("message").innerText = "Wrong PIN!";
+
+        document.getElementById("message").innerText =
+        "Incorrect PIN!";
     }
 }
 
+// START GAME
+
 function startGame() {
+
     numbers = [];
 
     for(let i = 1; i <= 75; i++) {
@@ -94,17 +337,23 @@ function startGame() {
     }
 
     calledNumbers = [];
+
     gameStarted = true;
 
     document.getElementById("number").innerText = "--";
+
     document.getElementById("called").innerText = "";
 
     alert("Bingo Game Started!");
+
 }
 
+// CALL NUMBER
+
 function callNumber() {
+
     if(!gameStarted) {
-        alert("Start the game first!");
+        alert("Start game first!");
         return;
     }
 
@@ -114,36 +363,55 @@ function callNumber() {
     }
 
     let index = Math.floor(Math.random() * numbers.length);
-    let number = numbers.splice(index, 1)[0];
 
-    calledNumbers.push(number);
+    let selected = numbers.splice(index,1)[0];
+
+    calledNumbers.push(selected);
 
     let letter = "";
 
-    if(number <= 15) letter = "B";
-    else if(number <= 30) letter = "I";
-    else if(number <= 45) letter = "N";
-    else if(number <= 60) letter = "G";
+    if(selected <= 15) letter = "B";
+    else if(selected <= 30) letter = "I";
+    else if(selected <= 45) letter = "N";
+    else if(selected <= 60) letter = "G";
     else letter = "O";
 
     document.getElementById("number").innerText =
-        letter + " - " + number;
+    letter + " - " + selected;
 
     document.getElementById("called").innerText =
-        calledNumbers.join(", ");
+    calledNumbers.map(n => {
+        if(n <= 15) return "B"+n;
+        if(n <= 30) return "I"+n;
+        if(n <= 45) return "N"+n;
+        if(n <= 60) return "G"+n;
+        return "O"+n;
+    }).join(" | ");
+
 }
 
+// RESET GAME
+
 function resetGame() {
-    if(confirm("Reset Bingo Game?")) {
+
+    if(confirm("Are you sure you want to reset?")) {
+
         numbers = [];
+
         calledNumbers = [];
+
         gameStarted = false;
 
         document.getElementById("number").innerText = "--";
+
         document.getElementById("called").innerText = "";
 
+        document.getElementById("myCard").innerHTML = "";
+
         alert("Game Reset!");
+
     }
+
 }
 
 </script>
