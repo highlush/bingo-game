@@ -2,228 +2,159 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HighBingo Registration</title>
-
-<style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  padding: 20px;
-  font-family: Arial, sans-serif;
-  background: #101827;
-  color: white;
-}
-
-.container {
-  max-width: 420px;
-  margin: 35px auto;
-  padding: 25px;
-  background: #1e293b;
-  border-radius: 15px;
-}
-
-h1 {
-  text-align: center;
-  color: #38bdf8;
-}
-
-h2 {
-  text-align: center;
-}
-
-input {
-  width: 100%;
-  padding: 13px;
-  margin: 8px 0;
-  border: 1px solid #64748b;
-  border-radius: 7px;
-  font-size: 16px;
-}
-
-button {
-  width: 100%;
-  padding: 14px;
-  margin-top: 15px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 7px;
-  font-size: 17px;
-  font-weight: bold;
-}
-
-#message {
-  text-align: center;
-  margin-top: 15px;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HighBingo - Registration</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef2f7;
+      margin: 0;
+      padding: 25px 15px;
+    }
+    .container {
+      max-width: 420px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 14px;
+      box-shadow: 0 4px 15px #0002;
+    }
+    h1, h2 {
+      text-align: center;
+      color: #183b70;
+    }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 13px;
+      margin: 9px 0;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 15px;
+      background: #174ea6;
+      color: white;
+      border: none;
+      border-radius: 7px;
+      font-size: 17px;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    #message {
+      text-align: center;
+      margin-top: 15px;
+      overflow-wrap: anywhere;
+    }
+  </style>
 </head>
-
 <body>
 
 <div class="container">
+  <h1>HighBingo</h1>
+  <h2>User Registration</h2>
 
-<h1>HIGHBINGO</h1>
-<h2>Create Account</h2>
+  <form id="signupForm">
+    <input id="name" type="text"
+      placeholder="Full Name" required>
 
-<form id="registerForm">
+    <input id="phone" type="tel"
+      placeholder="Phone Number" required>
 
-<input
-  type="text"
-  id="fullname"
-  placeholder="Full Name"
-  required
->
+    <input id="email" type="email"
+      placeholder="Email Address" required>
 
-<input
-  type="text"
-  id="username"
-  placeholder="Username"
-  required
->
+    <input id="password" type="password"
+      placeholder="Password (minimum 6 characters)"
+      minlength="6" required>
 
-<input
-  type="tel"
-  id="phone"
-  placeholder="Phone Number"
-  required
->
+    <input id="confirmPassword" type="password"
+      placeholder="Confirm Password" required>
 
+    <button id="registerBtn" type="submit">
+      Register
+    </button>
+  </form>
 
-<input
-  type="password"
-  id="password"
-  placeholder="Password"
-  required
->
-
-<input
-  type="password"
-  id="confirmPassword"
-  placeholder="Confirm Password"
-  required
->
-
-<button type="submit">REGISTER</button>
-
-</form>
-
-<p id="message"></p>
-
+  <p id="message"></p>
 </div>
 
-<script type="module">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
-
-import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  updateProfile
-}
-from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
-
-import {
-  getFirestore,
-  doc,
-  setDoc,
-  serverTimestamp
-}
-from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
-
-// Firebase configuration
+<script>
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyC2svWaUbqQpfYMvoiFZpYBXnUtO-imAjU",
+  authDomain: "highbingo-4f1e5.firebaseapp.com",
+  projectId: "highbingo-4f1e5",
+  storageBucket: "highbingo-4f1e5.firebasestorage.app",
+  messagingSenderId: "1085543640929",
+  appId: "1:1085543640929:web:930114c3cbf7de2e1e5f20",
+  measurementId: "G-SG4EJQYM73"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+firebase.initializeApp(firebaseConfig);
 
-// Register user
-document.getElementById("registerForm")
-.addEventListener("submit", async function(event) {
+const auth = firebase.auth();
+const db = firebase.firestore();
 
-  event.preventDefault();
+const form = document.getElementById("signupForm");
+const message = document.getElementById("message");
+const button = document.getElementById("registerBtn");
 
-  const fullname =
-    document.getElementById("fullname").value.trim();
+form.addEventListener("submit", async function(e) {
+  e.preventDefault();
 
-  const username =
-    document.getElementById("username").value.trim();
-
-  const phone =
-    document.getElementById("phone").value.trim();
-
-  const email =
-    document.getElementById("email").value.trim();
-
-  const password =
-    document.getElementById("password").value;
-
+  const name = document.getElementById("name").value.trim();
+  const phone = document.getElementById("phone").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
   const confirmPassword =
     document.getElementById("confirmPassword").value;
-
-  const message = document.getElementById("message");
 
   if (password !== confirmPassword) {
     message.textContent = "Passwords do not match!";
     return;
   }
 
-  if (password.length < 8) {
-    message.textContent = "Password must be at least 8 characters.";
-    return;
-  }
-
+  button.disabled = true;
   message.textContent = "Registering...";
 
   try {
+    const result =
+      await auth.createUserWithEmailAndPassword(email, password);
 
-    const result = await createUserWithEmailAndPassword(
-      auth,
-      email,
-      password
-    );
+    const user = result.user;
 
-    await updateProfile(result.user, {
-      displayName: fullname
+    await user.updateProfile({
+      displayName: name
     });
 
-    await setDoc(doc(db, "users", result.user.uid), {
-      fullname: fullname,
-      username: username,
+    await db.collection("users").doc(user.uid).set({
+      name: name,
       phone: phone,
       email: email,
-      role: "player",
-      createdAt: serverTimestamp()
+      role: "user",
+      status: "active",
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
 
-    message.textContent =
-      "Registration successful!";
+    message.textContent = "Registration successful!";
 
-    document.getElementById("registerForm").reset();
+    form.reset();
 
   } catch (error) {
-
-    message.textContent = error.message;
-
+    message.textContent = "Error: " + error.message;
   }
 
+  button.disabled = false;
 });
-
 </script>
 
 </body>
