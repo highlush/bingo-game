@@ -10,31 +10,52 @@
 body {
   background: #101827;
   color: white;
-  font-family: Arial, sans-serif;
+  font-family: Arial;
   text-align: center;
-  padding: 10px;
+  padding: 15px;
 }
 
-h1 {
-  color: #38bdf8;
-}
+h1 { color: #38bdf8; }
 
-#cards {
+#numberList {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
 }
 
-.card {
+.number {
   background: white;
   color: #111;
-  border-radius: 10px;
-  padding: 10px;
+  padding: 15px 5px;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
 }
 
-.card h3 {
-  color: #2563eb;
-  margin: 5px;
+.number.selected {
+  background: #16a34a;
+  color: white;
+}
+
+button {
+  padding: 10px 18px;
+  margin: 10px;
+  border: none;
+  border-radius: 7px;
+  background: #2563eb;
+  color: white;
+  font-size: 16px;
+}
+
+#fullCard {
+  display: none;
+  background: white;
+  color: black;
+  max-width: 400px;
+  margin: 20px auto;
+  padding: 15px;
+  border-radius: 12px;
 }
 
 table {
@@ -46,39 +67,19 @@ table {
 th {
   background: #2563eb;
   color: white;
-  padding: 7px;
+  padding: 12px;
 }
 
 td {
   border: 1px solid #777;
-  height: 34px;
+  height: 48px;
+  font-size: 19px;
   font-weight: bold;
-  font-size: 16px;
 }
 
 .free {
   background: #16a34a;
   color: white;
-}
-
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 10px 15px;
-  margin: 5px;
-  border-radius: 6px;
-  font-size: 15px;
-}
-
-button:disabled {
-  background: #16a34a;
-}
-
-#selected {
-  color: #4ade80;
-  font-weight: bold;
-  margin: 15px;
 }
 </style>
 </head>
@@ -87,180 +88,147 @@ button:disabled {
 
 <h1>HIGHBINGO</h1>
 
-<h3 id="groupTitle">Group 1</h3>
+<div id="numberScreen">
+  <h3>Choose Your Card Number</h3>
+  <p id="groupName">Group 1</p>
+  <div id="numberList"></div>
 
-<p id="count">Creating cards...</p>
-
-<div id="cards"></div>
-
-<div>
-  <button onclick="previousPage()">Previous</button>
-  <button onclick="nextPage()">Next</button>
+  <button onclick="previousGroup()">Previous</button>
+  <button onclick="nextGroup()">Next</button>
 </div>
 
-<p id="pageInfo"></p>
-
-<p id="selected">No card selected</p>
+<div id="fullCard">
+  <h2 id="cardTitle"></h2>
+  <div id="cardContent"></div>
+  <button onclick="backToNumbers()">Back</button>
+</div>
 
 <script>
 const TOTAL_CARDS = 10000;
-const CARDS_PER_PAGE = 100;
+const PER_GROUP = 100;
 
-let allCards = [];
-let currentPage = 0;
-let selectedCard = null;
+let cards = [];
+let group = 0;
 
-// Create random numbers
+// Generate random Bingo numbers
 function randomNumbers(min, max, amount) {
-  let numbers = [];
+  let result = [];
 
-  while (numbers.length < amount) {
-    let number =
-      Math.floor(Math.random() * (max - min + 1)) + min;
+  while (result.length < amount) {
+    let n = Math.floor(Math.random() * (max-min+1)) + min;
 
-    if (!numbers.includes(number)) {
-      numbers.push(number);
+    if (!result.includes(n)) {
+      result.push(n);
     }
   }
 
-  return numbers;
+  return result;
 }
 
-// Create one Bingo card
+// Create one card
 function createCard() {
-  return {
-    B: randomNumbers(1, 15, 5),
-    I: randomNumbers(16, 30, 5),
-    N: randomNumbers(31, 45, 5),
-    G: randomNumbers(46, 60, 5),
-    O: randomNumbers(61, 75, 5)
+  let card = {
+    B: randomNumbers(1,15,5),
+    I: randomNumbers(16,30,5),
+    N: randomNumbers(31,45,5),
+    G: randomNumbers(46,60,5),
+    O: randomNumbers(61,75,5)
   };
+
+  card.N[2] = "FREE";
+  return card;
 }
 
-// Generate all unique cards
-function generateCards() {
-  const usedCards = new Set();
-
-  while (allCards.length < TOTAL_CARDS) {
-    let card = createCard();
-
-    // FREE is always in the center
-    card.N[2] = "FREE";
-
-    let signature = [
-      ...card.B,
-      ...card.I,
-      ...card.N,
-      ...card.G,
-      ...card.O
-    ].join("-");
-
-    if (!usedCards.has(signature)) {
-      usedCards.add(signature);
-      allCards.push(card);
-    }
+// Generate all cards
+function generateAllCards() {
+  for (let i = 0; i < TOTAL_CARDS; i++) {
+    cards.push(createCard());
   }
 
-  document.getElementById("count").textContent =
-    TOTAL_CARDS + " cards created successfully";
-
-  showPage();
+  showNumbers();
 }
 
-// Display cards on screen
-function showPage() {
-  let start = currentPage * CARDS_PER_PAGE;
-  let end = Math.min(start + CARDS_PER_PAGE, TOTAL_CARDS);
+// Show card numbers only
+function showNumbers() {
+  let list = document.getElementById("numberList");
+  list.innerHTML = "";
 
-  let container = document.getElementById("cards");
-  container.innerHTML = "";
+  let start = group * PER_GROUP;
+  let end = Math.min(start + PER_GROUP, TOTAL_CARDS);
 
-  document.getElementById("groupTitle").textContent =
-    "Group " + (currentPage + 1);
+  document.getElementById("groupName").textContent =
+    "Group " + (group + 1);
 
   for (let i = start; i < end; i++) {
-    let card = allCards[i];
-    let cardNumber = i + 1;
+    let item = document.createElement("div");
 
-    let html = `
-      <div class="card">
-        <h3>Card No. ${cardNumber}</h3>
+    item.className = "number";
+    item.textContent = i + 1;
 
-        <table>
-          <tr>
-            <th>B</th>
-            <th>I</th>
-            <th>N</th>
-            <th>G</th>
-            <th>O</th>
-          </tr>
-    `;
+    item.onclick = function() {
+      showFullCard(i);
+    };
 
-    for (let row = 0; row < 5; row++) {
-      html += "<tr>";
-
-      html += `<td>${card.B[row]}</td>`;
-      html += `<td>${card.I[row]}</td>`;
-
-      if (row === 2) {
-        html += `<td class="free">FREE</td>`;
-      } else {
-        html += `<td>${card.N[row]}</td>`;
-      }
-
-      html += `<td>${card.G[row]}</td>`;
-      html += `<td>${card.O[row]}</td>`;
-
-      html += "</tr>";
-    }
-
-    html += `
-        </table>
-
-        <button
-          onclick="selectCard(${cardNumber})"
-          ${selectedCard === cardNumber ? "disabled" : ""}>
-          ${selectedCard === cardNumber ? "Selected" : "Select"}
-        </button>
-      </div>
-    `;
-
-    container.innerHTML += html;
-  }
-
-  document.getElementById("pageInfo").textContent =
-    "Cards " + (start + 1) + " - " + end +
-    " / " + TOTAL_CARDS;
-}
-
-// Select a card
-function selectCard(number) {
-  selectedCard = number;
-
-  document.getElementById("selected").textContent =
-    "You selected Card No. " + number;
-
-  showPage();
-}
-
-// Next group
-function nextPage() {
-  if ((currentPage + 1) * CARDS_PER_PAGE < TOTAL_CARDS) {
-    currentPage++;
-    showPage();
+    list.appendChild(item);
   }
 }
 
-// Previous group
-function previousPage() {
-  if (currentPage > 0) {
-    currentPage--;
-    showPage();
+// Show selected full card
+function showFullCard(index) {
+  let card = cards[index];
+
+  document.getElementById("numberScreen").style.display = "none";
+  document.getElementById("fullCard").style.display = "block";
+
+  document.getElementById("cardTitle").textContent =
+    "Card No. " + (index + 1);
+
+  let html = `
+    <table>
+      <tr>
+        <th>B</th><th>I</th><th>N</th><th>G</th><th>O</th>
+      </tr>
+  `;
+
+  for (let row = 0; row < 5; row++) {
+    html += "<tr>";
+
+    html += `<td>${card.B[row]}</td>`;
+    html += `<td>${card.I[row]}</td>`;
+    html += `<td class="${row === 2 ? "free" : ""}">${card.N[row]}</td>`;
+    html += `<td>${card.G[row]}</td>`;
+    html += `<td>${card.O[row]}</td>`;
+
+    html += "</tr>";
+  }
+
+  html += "</table>";
+
+  document.getElementById("cardContent").innerHTML = html;
+}
+
+// Back to number list
+function backToNumbers() {
+  document.getElementById("fullCard").style.display = "none";
+  document.getElementById("numberScreen").style.display = "block";
+}
+
+// Groups
+function nextGroup() {
+  if ((group + 1) * PER_GROUP < TOTAL_CARDS) {
+    group++;
+    showNumbers();
   }
 }
 
-// Start
-generateCards();
+function previousGroup() {
+  if (group > 0) {
+    group--;
+    showNumbers();
+  }
+}
+
+generateAllCards();
 </script>
 
 </body>
