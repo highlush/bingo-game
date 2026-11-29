@@ -4,164 +4,291 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HighBingo - Bingo Machine</title>
+
+<title>HighBingo Cards</title>
 
 <style>
 body {
+  margin: 0;
+  padding: 15px;
   background: #101827;
   color: white;
   font-family: Arial, sans-serif;
-  text-align: center;
-  padding: 15px;
-}
-
-.machine {
-  background: #1e293b;
-  padding: 25px;
-  border-radius: 20px;
-  max-width: 400px;
-  margin: auto;
 }
 
 h1 {
+  text-align: center;
   color: #facc15;
 }
 
-.number {
-  font-size: 75px;
-  font-weight: bold;
-  color: #22c55e;
-  margin: 25px;
+.container {
+  max-width: 500px;
+  margin: auto;
+}
+
+.controls {
+  background: #1e293b;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+
+input, button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 10px;
+  box-sizing: border-box;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
 }
 
 button {
-  padding: 15px 30px;
-  font-size: 20px;
-  border: none;
-  border-radius: 10px;
-  background: #facc15;
-  cursor: pointer;
+  background: #eab308;
+  color: #111827;
+  font-weight: bold;
 }
 
-button:disabled {
-  background: gray;
+.card {
+  background: white;
+  color: #111827;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 20px;
 }
 
-#history {
-  margin-top: 20px;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+.card h2 {
+  text-align: center;
+  color: #1d4ed8;
 }
 
-.ball {
+.card table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.card th {
   background: #2563eb;
-  padding: 10px;
-  border-radius: 50%;
-  width: 25px;
+  color: white;
+  padding: 12px 2px;
+}
+
+.card td {
+  border: 1px solid #94a3b8;
+  text-align: center;
+  padding: 12px 2px;
+  font-weight: bold;
+  font-size: 17px;
+}
+
+.free {
+  background: #16a34a;
+  color: white;
+}
+
+.card-id {
+  text-align: center;
+  margin-top: 12px;
+  font-weight: bold;
+}
+
+#message {
+  text-align: center;
+  margin: 12px;
+  color: #facc15;
 }
 </style>
 </head>
 
 <body>
 
-<div class="machine">
+<div class="container">
 
-  <h1>HIGHBINGO</h1>
+<h1>HIGHBINGO</h1>
 
-  <!-- እቲ ዝወጽእ ቁጽሪ -->
-  <div class="number" id="currentNumber">
-    ---
-  </div>
+<div class="controls">
 
-  <!-- ቁጽሪ ንምውጻእ -->
-  <button onclick="drawNumber()">
-    DRAW NUMBER
+  <!-- ናይ ካርቴላ ቁጽሪ ምእታው -->
+  <input
+    type="number"
+    id="cardNumber"
+    placeholder="Enter card number (1-10000)"
+    min="1"
+    max="10000"
+  >
+
+  <!-- ካርቴላ ንምድላይ -->
+  <button onclick="showCard()">
+    FIND CARD
   </button>
 
-  <!-- ዝወጹ ቁጽርታት ንምርኣይ -->
-  <h3>DRAW HISTORY</h3>
-  <div id="history"></div>
-
-  <!-- ዳግማይ ንምጅማር -->
-  <button onclick="resetGame()">
-    RESET
+  <!-- ብዕጫ ካርቴላ ንምምራጽ -->
+  <button onclick="randomCard()">
+    RANDOM CARD
   </button>
+
+  <p id="message"></p>
+
+</div>
+
+<!-- እቲ ካርቴላ ዝርአሉ ቦታ -->
+<div id="cardArea"></div>
 
 </div>
 
 <script>
 
-// ካብ 1 ክሳብ 75 ቁጽርታት ምፍጣር
-let numbers = [];
+// ጠቕላላ ብዝሒ ካርቴላታት
+const TOTAL_CARDS = 10000;
 
-for (let i = 1; i <= 75; i++) {
-  numbers.push(i);
-}
 
-// ዝወጹ ቁጽርታት
-let history = [];
+// ቁጽርታት ብዝኾሎም ኮለም ምፍጣር
+function createNumbers(min, max) {
 
-// ሓድሽ ቁጽሪ ንምውጻእ
-function drawNumber() {
+  let numbers = [];
 
-  // ኩሎም ቁጽርታት እንተወዲኦም
-  if (numbers.length === 0) {
-    alert("All numbers have been drawn!");
-    return;
-  }
-
-  // ብዕጫ ሓደ ቁጽሪ ምምራጽ
-  let index = Math.floor(Math.random() * numbers.length);
-
-  // እቲ ቁጽሪ ካብ ዝተረፉ ምውጋድ
-  let selected = numbers.splice(index, 1)[0];
-
-  // እቲ ቁጽሪ ምርኣይ
-  document.getElementById("currentNumber").innerText = selected;
-
-  // ኣብ ታሪኽ ምውሳኽ
-  history.push(selected);
-
-  // ታሪኽ ምሕዳስ
-  showHistory();
-}
-
-// ታሪኽ ቁጽርታት ምርኣይ
-function showHistory() {
-
-  let area = document.getElementById("history");
-
-  area.innerHTML = "";
-
-  history.forEach(number => {
-
-    let ball = document.createElement("div");
-
-    ball.className = "ball";
-
-    ball.innerText = number;
-
-    area.appendChild(ball);
-
-  });
-}
-
-// ጸወታ ዳግማይ ምጅማር
-function resetGame() {
-
-  numbers = [];
-
-  for (let i = 1; i <= 75; i++) {
+  for (let i = min; i <= max; i++) {
     numbers.push(i);
   }
 
-  history = [];
+  // ቁጽርታት ምትሕውዋስ
+  for (let i = numbers.length - 1; i > 0; i--) {
 
-  document.getElementById("currentNumber").innerText = "---";
+    let j = Math.floor(Math.random() * (i + 1));
 
-  document.getElementById("history").innerHTML = "";
+    [numbers[i], numbers[j]] =
+    [numbers[j], numbers[i]];
+
+  }
+
+  // ካብቶም ተሓዋዊሶም ዘለዉ 5 ምምራጽ
+  return numbers.slice(0, 5);
+}
+
+
+// ሓደ ካርቴላ ምፍጣር
+function generateCard() {
+
+  let B = createNumbers(1, 15);
+  let I = createNumbers(16, 30);
+  let N = createNumbers(31, 45);
+  let G = createNumbers(46, 60);
+  let O = createNumbers(61, 75);
+
+  // ማእከላይ ሳጹን FREE ምግባር
+  N[2] = "FREE";
+
+  // ካርቴላ 5x5 ምድላው
+  let card = [];
+
+  for (let row = 0; row < 5; row++) {
+
+    card.push([
+      B[row],
+      I[row],
+      N[row],
+      G[row],
+      O[row]
+    ]);
+
+  }
+
+  return card;
+}
+
+
+// ካርቴላ ብቁጽሪ ምርኣይ
+function showCard() {
+
+  let id = Number(
+    document.getElementById("cardNumber").value
+  );
+
+  if (!Number.isInteger(id) || id < 1 || id > TOTAL_CARDS) {
+
+    document.getElementById("message").innerText =
+      "Please enter a number from 1 to 10000";
+
+    return;
+  }
+
+  // እቲ ካርቴላ ምርኣይ
+  displayCard(id);
+
+}
+
+
+// ብዕጫ ካርቴላ ምምራጽ
+function randomCard() {
+
+  let id = Math.floor(
+    Math.random() * TOTAL_CARDS
+  ) + 1;
+
+  document.getElementById("cardNumber").value = id;
+
+  displayCard(id);
+
+}
+
+
+// ካርቴላ ኣብ ስክሪን ምርኣይ
+function displayCard(id) {
+
+  let card = generateCard();
+
+  let html = `
+    <div class="card">
+
+      <h2>HIGHBINGO</h2>
+
+      <table>
+
+        <tr>
+          <th>B</th>
+          <th>I</th>
+          <th>N</th>
+          <th>G</th>
+          <th>O</th>
+        </tr>
+  `;
+
+  // ኩሎም 25 ሳጹናት ምርኣይ
+  card.forEach(row => {
+
+    html += "<tr>";
+
+    row.forEach(number => {
+
+      let css = number === "FREE" ? "free" : "";
+
+      html += `
+        <td class="${css}">
+          ${number}
+        </td>
+      `;
+
+    });
+
+    html += "</tr>";
+
+  });
+
+  html += `
+      </table>
+
+      <div class="card-id">
+        CARD NO: ${String(id).padStart(5, "0")}
+      </div>
+
+    </div>
+  `;
+
+  document.getElementById("cardArea").innerHTML = html;
+
+  document.getElementById("message").innerText =
+    "Card selected successfully";
 
 }
 
