@@ -4,82 +4,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>ተቀዳደም</title>
+<title>HighBingo Card Generator</title>
 
 <style>
 body {
-  margin: 0;
-  padding: 15px;
+  font-family: Arial, sans-serif;
   background: #101827;
   color: white;
-  font-family: Arial, sans-serif;
-}
-
-h1 {
   text-align: center;
-  color: #facc15;
-}
-
-.container {
-  max-width: 500px;
-  margin: auto;
-}
-
-.controls {
-  background: #1e293b;
   padding: 15px;
-  border-radius: 12px;
-  margin-bottom: 20px;
-}
-
-input, button {
-  width: 100%;
-  padding: 13px;
-  margin-top: 10px;
-  box-sizing: border-box;
-  border: none;
-  border-radius: 8px;
-  font-size: 16px;
-}
-
-button {
-  background: #eab308;
-  color: #111827;
-  font-weight: bold;
 }
 
 .card {
   background: white;
-  color: #111827;
-  padding: 12px;
+  color: black;
+  max-width: 400px;
+  margin: 20px auto;
+  padding: 15px;
   border-radius: 12px;
-  margin-bottom: 20px;
 }
 
-.card h2 {
-  text-align: center;
-  color: #1d4ed8;
-}
-
-.card table {
+table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
 }
 
-.card th {
+th {
   background: #2563eb;
   color: white;
-  padding: 12px 2px;
+  padding: 12px;
 }
 
-.card td {
-  border: 1px solid #94a3b8;
-  text-align: center;
-  padding: 12px 2px;
+td {
+  border: 1px solid #777;
+  padding: 15px 2px;
+  font-size: 20px;
   font-weight: bold;
-  font-size: 17px;
 }
 
 .free {
@@ -87,67 +48,38 @@ button {
   color: white;
 }
 
-.card-id {
-  text-align: center;
-  margin-top: 12px;
+button {
+  padding: 14px 25px;
+  background: #eab308;
+  border: none;
+  border-radius: 8px;
+  font-size: 18px;
   font-weight: bold;
-}
-
-#message {
-  text-align: center;
-  margin: 12px;
-  color: #facc15;
 }
 </style>
 </head>
 
 <body>
 
-<div class="container">
+<h1>HIGHBINGO</h1>
 
-<h1>ተቀዳደም</h1>
+<!-- ሓድሽ ካርቴላ ንምፍጣር -->
+<button onclick="generateCard()">
+GENERATE CARD
+</button>
 
-<div class="controls">
-
-  <!-- ናይ ካርቴላ ቁጽሪ ምእታው -->
-  <input
-    type="number"
-    id="cardNumber"
-    placeholder="Enter card number (1-10000)"
-    min="1"
-    max="10000"
-  >
-
-  <!-- ካርቴላ ንምድላይ -->
-  <button onclick="showCard()">
-    FIND CARD
-  </button>
-
-  <!-- ብዕጫ ካርቴላ ንምምራጽ -->
-  <button onclick="randomCard()">
-    RANDOM CARD
-  </button>
-
-  <p id="message"></p>
-
-</div>
-
-<!-- እቲ ካርቴላ ዝርአሉ ቦታ -->
+<!-- ካርቴላ ዝርአሉ ቦታ -->
 <div id="cardArea"></div>
-
-</div>
 
 <script>
 
-// ጠቕላላ ብዝሒ ካርቴላታት
-const TOTAL_CARDS = 10000;
-
-
-// ቁጽርታት ብዝኾሎም ኮለም ምፍጣር
-function createNumbers(min, max) {
+// ካብ ዝተወሰነ ክልል 5 ዘይደጋገሙ
+// ቁጽርታት ይመርጽ
+function getNumbers(min, max) {
 
   let numbers = [];
 
+  // ኩሎም ቁጽርታት ምእታው
   for (let i = min; i <= max; i++) {
     numbers.push(i);
   }
@@ -162,24 +94,25 @@ function createNumbers(min, max) {
 
   }
 
-  // ካብቶም ተሓዋዊሶም ዘለዉ 5 ምምራጽ
+  // 5 ቁጽርታት ምምራጽ
   return numbers.slice(0, 5);
 }
 
 
-// ሓደ ካርቴላ ምፍጣር
+// 5x5 Bingo Card ምፍጣር
 function generateCard() {
 
-  let B = createNumbers(1, 15);
-  let I = createNumbers(16, 30);
-  let N = createNumbers(31, 45);
-  let G = createNumbers(46, 60);
-  let O = createNumbers(61, 75);
+  // ነፍሲ ወከፍ ኮለም ናይ ቁጽሪ ክልሉ
+  let B = getNumbers(1, 15);
+  let I = getNumbers(16, 30);
+  let N = getNumbers(31, 45);
+  let G = getNumbers(46, 60);
+  let O = getNumbers(61, 75);
 
-  // ማእከላይ ሳጹን FREE ምግባር
+  // ኣብ ማእከል FREE ምግባር
   N[2] = "FREE";
 
-  // ካርቴላ 5x5 ምድላው
+  // 5x5 ካርቴላ ምድላው
   let card = [];
 
   for (let row = 0; row < 5; row++) {
@@ -194,57 +127,12 @@ function generateCard() {
 
   }
 
-  return card;
-}
-
-
-// ካርቴላ ብቁጽሪ ምርኣይ
-function showCard() {
-
-  let id = Number(
-    document.getElementById("cardNumber").value
-  );
-
-  if (!Number.isInteger(id) || id < 1 || id > TOTAL_CARDS) {
-
-    document.getElementById("message").innerText =
-      "Please enter a number from 1 to 10000";
-
-    return;
-  }
-
-  // እቲ ካርቴላ ምርኣይ
-  displayCard(id);
-
-}
-
-
-// ብዕጫ ካርቴላ ምምራጽ
-function randomCard() {
-
-  let id = Math.floor(
-    Math.random() * TOTAL_CARDS
-  ) + 1;
-
-  document.getElementById("cardNumber").value = id;
-
-  displayCard(id);
-
-}
-
-
-// ካርቴላ ኣብ ስክሪን ምርኣይ
-function displayCard(id) {
-
-  let card = generateCard();
-
+  // HTML ናይ ካርቴላ ምፍጣር
   let html = `
     <div class="card">
-
       <h2>HIGHBINGO</h2>
 
       <table>
-
         <tr>
           <th>B</th>
           <th>I</th>
@@ -263,11 +151,7 @@ function displayCard(id) {
 
       let css = number === "FREE" ? "free" : "";
 
-      html += `
-        <td class="${css}">
-          ${number}
-        </td>
-      `;
+      html += `<td class="${css}">${number}</td>`;
 
     });
 
@@ -277,20 +161,16 @@ function displayCard(id) {
 
   html += `
       </table>
-
-      <div class="card-id">
-        CARD NO: ${String(id).padStart(5, "0")}
-      </div>
-
     </div>
   `;
 
+  // ካርቴላ ኣብ ገጽ ምርኣይ
   document.getElementById("cardArea").innerHTML = html;
 
-  document.getElementById("message").innerText =
-    "Card selected successfully";
-
 }
+
+// ኣብ መጀመርታ ካርቴላ ምፍጣር
+generateCard();
 
 </script>
 
