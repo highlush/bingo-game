@@ -1,122 +1,171 @@
-<!DOCTYPE html><html lang="en">
+
+<!DOCTYPE html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Bingo App</title>
+<title>HighBingo - Bingo Machine</title>
+
 <style>
 body {
-    font-family: Arial, sans-serif;
-    background: #f1f5f9;
-    margin: 0;
-    padding: 20px;
-    text-align: center;
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  padding: 15px;
 }
-.container {
-    max-width: 600px;
-    margin: auto;
-    background: white;
-    padding: 20px;
-    border-radius: 12px;
+
+.machine {
+  background: #1e293b;
+  padding: 25px;
+  border-radius: 20px;
+  max-width: 400px;
+  margin: auto;
 }
-h1 { color: #1e40af; }
-input, button {
-    padding: 12px;
-    margin: 6px;
-    border-radius: 6px;
+
+h1 {
+  color: #facc15;
 }
+
+.number {
+  font-size: 75px;
+  font-weight: bold;
+  color: #22c55e;
+  margin: 25px;
+}
+
 button {
-    background: #2563eb;
-    color: white;
-    border: none;
+  padding: 15px 30px;
+  font-size: 20px;
+  border: none;
+  border-radius: 10px;
+  background: #facc15;
+  cursor: pointer;
 }
-.grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 4px;
-    margin-top: 15px;
+
+button:disabled {
+  background: gray;
 }
-.cell {
-    background: #dbeafe;
-    padding: 15px 2px;
-    font-weight: bold;
-    border-radius: 4px;
+
+#history {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
-.header {
-    background: #1e40af;
-    color: white;
+
+.ball {
+  background: #2563eb;
+  padding: 10px;
+  border-radius: 50%;
+  width: 25px;
 }
 </style>
 </head>
-<body><div class="container">
-<h1>🎱 BINGO</h1>
-<h3>Choose Your Bingo Card</h3><input type="text" id="playerName" placeholder="Player Name">
-<input type="number" id="cardNumber" placeholder="Card Number (1-10000)"><button onclick="createCard()">Open Card</button>
 
-<div id="cardArea"></div></div><script>
-function createCard() {
-    const number = Number(document.getElementById("cardNumber").value);
-    const name = document.getElementById("playerName").value;
+<body>
 
-    if (!name || number < 1 || number > 10000) {
-        alert("Enter your name and a card number from 1 to 10000");
-        return;
-    }
+<div class="machine">
 
-    const card = [];
-    const ranges = [
-        [1,15], [16,30], [31,45], [46,60], [61,75]
-    ];
+  <h1>HIGHBINGO</h1>
 
-    for (let col = 0; col < 5; col++) {
-        let nums = [];
-        while (nums.length < 5) {
-            let n = Math.floor(Math.random() *
-                (ranges[col][1] - ranges[col][0] + 1))
-                + ranges[col][0];
-            if (!nums.includes(n)) nums.push(n);
-        }
-        card.push(nums);
-    }
+  <!-- እቲ ዝወጽእ ቁጽሪ -->
+  <div class="number" id="currentNumber">
+    ---
+  </div>
 
-    let html = `<h3>${name} - Card #${number}</h3><div class="grid">`;
+  <!-- ቁጽሪ ንምውጻእ -->
+  <button onclick="drawNumber()">
+    DRAW NUMBER
+  </button>
 
-    const letters = ["B","I","N","G","O"];
+  <!-- ዝወጹ ቁጽርታት ንምርኣይ -->
+  <h3>DRAW HISTORY</h3>
+  <div id="history"></div>
 
-    for (let row = 0; row < 5; row++) {
-        for (let col = 0; col < 5; col++) {
-            let value = row === 2 && col === 2
-                ? "FREE" : card[col][row];
+  <!-- ዳግማይ ንምጅማር -->
+  <button onclick="resetGame()">
+    RESET
+  </button>
 
-            html += `<div class="cell ${row === 0 ? "header" : ""}">${row === 0 ? letters[col] : value}</div>`;
-        }
-    }
+</div>
 
-    html += "</div>";
-    document.getElementById("cardArea").innerHTML = html;
+<script>
+
+// ካብ 1 ክሳብ 75 ቁጽርታት ምፍጣር
+let numbers = [];
+
+for (let i = 1; i <= 75; i++) {
+  numbers.push(i);
 }
+
+// ዝወጹ ቁጽርታት
+let history = [];
+
+// ሓድሽ ቁጽሪ ንምውጻእ
+function drawNumber() {
+
+  // ኩሎም ቁጽርታት እንተወዲኦም
+  if (numbers.length === 0) {
+    alert("All numbers have been drawn!");
+    return;
+  }
+
+  // ብዕጫ ሓደ ቁጽሪ ምምራጽ
+  let index = Math.floor(Math.random() * numbers.length);
+
+  // እቲ ቁጽሪ ካብ ዝተረፉ ምውጋድ
+  let selected = numbers.splice(index, 1)[0];
+
+  // እቲ ቁጽሪ ምርኣይ
+  document.getElementById("currentNumber").innerText = selected;
+
+  // ኣብ ታሪኽ ምውሳኽ
+  history.push(selected);
+
+  // ታሪኽ ምሕዳስ
+  showHistory();
+}
+
+// ታሪኽ ቁጽርታት ምርኣይ
+function showHistory() {
+
+  let area = document.getElementById("history");
+
+  area.innerHTML = "";
+
+  history.forEach(number => {
+
+    let ball = document.createElement("div");
+
+    ball.className = "ball";
+
+    ball.innerText = number;
+
+    area.appendChild(ball);
+
+  });
+}
+
+// ጸወታ ዳግማይ ምጅማር
+function resetGame() {
+
+  numbers = [];
+
+  for (let i = 1; i <= 75; i++) {
+    numbers.push(i);
+  }
+
+  history = [];
+
+  document.getElementById("currentNumber").innerText = "---";
+
+  document.getElementById("history").innerHTML = "";
+
+}
+
 </script>
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js";
 
-const firebaseConfig = {
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyBRYJMKJY4WJB8RGAiVaKEHE7IADrttPLc",
-  authDomain: "highbingo.firebaseapp.com",
-  projectId: "highbingo",
-  storageBucket: "highbingo.firebasestorage.app",
-  messagingSenderId: "517011540830",
-  appId: "1:517011540830:web:e5ad290fca0ef292a4ddcf",
-  measurementId: "G-BNM3G6VJT6"
-};  
-  // ኣብዚ ናትካ Firebase config ኣእቱ
-};
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-
-console.log("Firebase connected!");
-</script>
 </body>
 </html>
