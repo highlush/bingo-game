@@ -4,231 +4,232 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HighBingo</title>
+<title>HighBingo Registration</title>
 
 <style>
+* {
+  box-sizing: border-box;
+}
+
 body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
   background: #101827;
   color: white;
-  font-family: Arial;
+}
+
+.container {
+  max-width: 420px;
+  margin: 35px auto;
+  padding: 25px;
+  background: #1e293b;
+  border-radius: 15px;
+}
+
+h1 {
   text-align: center;
-  padding: 15px;
+  color: #38bdf8;
 }
 
-h1 { color: #38bdf8; }
-
-#numberList {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 10px;
+h2 {
+  text-align: center;
 }
 
-.number {
-  background: white;
-  color: #111;
-  padding: 15px 5px;
-  border-radius: 8px;
-  font-size: 18px;
-  font-weight: bold;
-  cursor: pointer;
-}
-
-.number.selected {
-  background: #16a34a;
-  color: white;
-}
-
-button {
-  padding: 10px 18px;
-  margin: 10px;
-  border: none;
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 8px 0;
+  border: 1px solid #64748b;
   border-radius: 7px;
-  background: #2563eb;
-  color: white;
   font-size: 16px;
 }
 
-#fullCard {
-  display: none;
-  background: white;
-  color: black;
-  max-width: 400px;
-  margin: 20px auto;
-  padding: 15px;
-  border-radius: 12px;
-}
-
-table {
+button {
   width: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
-}
-
-th {
+  padding: 14px;
+  margin-top: 15px;
   background: #2563eb;
   color: white;
-  padding: 12px;
-}
-
-td {
-  border: 1px solid #777;
-  height: 48px;
-  font-size: 19px;
+  border: none;
+  border-radius: 7px;
+  font-size: 17px;
   font-weight: bold;
 }
 
-.free {
-  background: #16a34a;
-  color: white;
+#message {
+  text-align: center;
+  margin-top: 15px;
 }
 </style>
 </head>
 
 <body>
 
+<div class="container">
+
 <h1>HIGHBINGO</h1>
+<h2>Create Account</h2>
 
-<div id="numberScreen">
-  <h3>Choose Your Card Number</h3>
-  <p id="groupName">Group 1</p>
-  <div id="numberList"></div>
+<form id="registerForm">
 
-  <button onclick="previousGroup()">Previous</button>
-  <button onclick="nextGroup()">Next</button>
+<input
+  type="text"
+  id="fullname"
+  placeholder="Full Name"
+  required
+>
+
+<input
+  type="text"
+  id="username"
+  placeholder="Username"
+  required
+>
+
+<input
+  type="tel"
+  id="phone"
+  placeholder="Phone Number"
+  required
+>
+
+<input
+  type="email"
+  id="email"
+  placeholder="Email Address"
+  required
+>
+
+<input
+  type="password"
+  id="password"
+  placeholder="Password"
+  required
+>
+
+<input
+  type="password"
+  id="confirmPassword"
+  placeholder="Confirm Password"
+  required
+>
+
+<button type="submit">REGISTER</button>
+
+</form>
+
+<p id="message"></p>
+
 </div>
 
-<div id="fullCard">
-  <h2 id="cardTitle"></h2>
-  <div id="cardContent"></div>
-  <button onclick="backToNumbers()">Back</button>
-</div>
+<script type="module">
 
-<script>
-const TOTAL_CARDS = 10000;
-const PER_GROUP = 100;
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 
-let cards = [];
-let group = 0;
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  updateProfile
+}
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 
-// Generate random Bingo numbers
-function randomNumbers(min, max, amount) {
-  let result = [];
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
-  while (result.length < amount) {
-    let n = Math.floor(Math.random() * (max-min+1)) + min;
+// Firebase configuration
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
 
-    if (!result.includes(n)) {
-      result.push(n);
-    }
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+// Register user
+document.getElementById("registerForm")
+.addEventListener("submit", async function(event) {
+
+  event.preventDefault();
+
+  const fullname =
+    document.getElementById("fullname").value.trim();
+
+  const username =
+    document.getElementById("username").value.trim();
+
+  const phone =
+    document.getElementById("phone").value.trim();
+
+  const email =
+    document.getElementById("email").value.trim();
+
+  const password =
+    document.getElementById("password").value;
+
+  const confirmPassword =
+    document.getElementById("confirmPassword").value;
+
+  const message = document.getElementById("message");
+
+  if (password !== confirmPassword) {
+    message.textContent = "Passwords do not match!";
+    return;
   }
 
-  return result;
-}
-
-// Create one card
-function createCard() {
-  let card = {
-    B: randomNumbers(1,15,5),
-    I: randomNumbers(16,30,5),
-    N: randomNumbers(31,45,5),
-    G: randomNumbers(46,60,5),
-    O: randomNumbers(61,75,5)
-  };
-
-  card.N[2] = "FREE";
-  return card;
-}
-
-// Generate all cards
-function generateAllCards() {
-  for (let i = 0; i < TOTAL_CARDS; i++) {
-    cards.push(createCard());
+  if (password.length < 8) {
+    message.textContent = "Password must be at least 8 characters.";
+    return;
   }
 
-  showNumbers();
-}
+  message.textContent = "Registering...";
 
-// Show card numbers only
-function showNumbers() {
-  let list = document.getElementById("numberList");
-  list.innerHTML = "";
+  try {
 
-  let start = group * PER_GROUP;
-  let end = Math.min(start + PER_GROUP, TOTAL_CARDS);
+    const result = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
 
-  document.getElementById("groupName").textContent =
-    "Group " + (group + 1);
+    await updateProfile(result.user, {
+      displayName: fullname
+    });
 
-  for (let i = start; i < end; i++) {
-    let item = document.createElement("div");
+    await setDoc(doc(db, "users", result.user.uid), {
+      fullname: fullname,
+      username: username,
+      phone: phone,
+      email: email,
+      role: "player",
+      createdAt: serverTimestamp()
+    });
 
-    item.className = "number";
-    item.textContent = i + 1;
+    message.textContent =
+      "Registration successful!";
 
-    item.onclick = function() {
-      showFullCard(i);
-    };
+    document.getElementById("registerForm").reset();
 
-    list.appendChild(item);
-  }
-}
+  } catch (error) {
 
-// Show selected full card
-function showFullCard(index) {
-  let card = cards[index];
+    message.textContent = error.message;
 
-  document.getElementById("numberScreen").style.display = "none";
-  document.getElementById("fullCard").style.display = "block";
-
-  document.getElementById("cardTitle").textContent =
-    "Card No. " + (index + 1);
-
-  let html = `
-    <table>
-      <tr>
-        <th>B</th><th>I</th><th>N</th><th>G</th><th>O</th>
-      </tr>
-  `;
-
-  for (let row = 0; row < 5; row++) {
-    html += "<tr>";
-
-    html += `<td>${card.B[row]}</td>`;
-    html += `<td>${card.I[row]}</td>`;
-    html += `<td class="${row === 2 ? "free" : ""}">${card.N[row]}</td>`;
-    html += `<td>${card.G[row]}</td>`;
-    html += `<td>${card.O[row]}</td>`;
-
-    html += "</tr>";
   }
 
-  html += "</table>";
+});
 
-  document.getElementById("cardContent").innerHTML = html;
-}
-
-// Back to number list
-function backToNumbers() {
-  document.getElementById("fullCard").style.display = "none";
-  document.getElementById("numberScreen").style.display = "block";
-}
-
-// Groups
-function nextGroup() {
-  if ((group + 1) * PER_GROUP < TOTAL_CARDS) {
-    group++;
-    showNumbers();
-  }
-}
-
-function previousGroup() {
-  if (group > 0) {
-    group--;
-    showNumbers();
-  }
-}
-
-generateAllCards();
 </script>
 
 </body>
