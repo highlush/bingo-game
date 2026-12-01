@@ -4,13 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>HighBingo</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   font-family: Arial, sans-serif;
@@ -21,9 +18,9 @@ body {
 
 .container {
   max-width: 420px;
-  margin: 40px auto;
-  background: white;
+  margin: 35px auto;
   padding: 25px;
+  background: white;
   border-radius: 15px;
   box-shadow: 0 4px 15px #ccc;
 }
@@ -31,48 +28,35 @@ body {
 h1 {
   text-align: center;
   color: #1746a2;
-  font-size: 32px;
 }
 
-h3 {
-  text-align: center;
-  color: #444;
-}
+h3 { text-align: center; }
 
-input {
+input, button {
   width: 100%;
   padding: 14px;
   margin: 10px 0;
-  border: 1px solid #bbb;
   border-radius: 8px;
   font-size: 16px;
 }
+
+input { border: 1px solid #bbb; }
 
 button {
-  width: 100%;
-  padding: 14px;
-  margin: 10px 0;
-  border: none;
-  border-radius: 8px;
+  border: 0;
   background: #1746a2;
   color: white;
-  font-size: 16px;
   font-weight: bold;
 }
 
-button:disabled {
-  opacity: 0.5;
-}
+button:disabled { opacity: .5; }
 
 #status {
   text-align: center;
   overflow-wrap: anywhere;
-  color: #1746a2;
 }
 
-.hidden {
-  display: none;
-}
+.hidden { display: none; }
 </style>
 </head>
 
@@ -81,39 +65,30 @@ button:disabled {
 <div class="container">
 
 <h1>HIGHBINGO</h1>
+<h3>Create Account</h3>
 
-<h3>Create New Account</h3>
-
-<input
-  type="text"
-  id="name"
-  placeholder="Enter Full Name"
->
+<input id="name" placeholder="Full Name">
 
 <input
-  type="tel"
-  id="phone"
-  placeholder="Phone: +2519XXXXXXXX"
+ id="phone"
+ type="tel"
+ placeholder="Phone: +2519XXXXXXXX"
 >
 
 <div id="recaptcha-container"></div>
 
-<button id="sendBtn">
-SEND SMS CODE
-</button>
+<button id="sendBtn">SEND SMS CODE</button>
 
 <div id="verify-area" class="hidden">
 
 <input
-  type="text"
-  id="otp"
-  inputmode="numeric"
-  placeholder="Enter SMS Verification Code"
+ id="otp"
+ type="text"
+ inputmode="numeric"
+ placeholder="SMS Verification Code"
 >
 
-<button id="verifyBtn">
-VERIFY AND REGISTER
-</button>
+<button id="verifyBtn">VERIFY & REGISTER</button>
 
 </div>
 
@@ -123,223 +98,154 @@ VERIFY AND REGISTER
 
 <script type="module">
 
-// FIREBASE IMPORTS
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
 import {
-  initializeApp
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
-import {
-  getAuth,
-  RecaptchaVerifier,
-  signInWithPhoneNumber
+ getAuth,
+ RecaptchaVerifier,
+ signInWithPhoneNumber
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import {
-  getFirestore,
-  doc,
-  setDoc
+ getFirestore,
+ doc,
+ setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 
-// FIREBASE CONFIGURATION
+// FIREBASE CONFIG
 
 const firebaseConfig = {
-
-  apiKey: "YOUR_API_KEY",
-
-  authDomain: "highbingo-4f1e5.firebaseapp.com",
-
-  projectId: "highbingo-4f1e5",
-
-  storageBucket: "highbingo-4f1e5.firebasestorage.app",
-
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-
-  appId: "YOUR_APP_ID"
-
+ apiKey: "AIzaSyC2svWaUbqQpfYMvoiFZpYBXnUtO-imAjU",
+ authDomain: "highbingo-4f1e5.firebaseapp.com",
+ projectId: "highbingo-4f1e5",
+ appId: "PASTE_YOUR_REAL_WEB_APP_ID_HERE"
 };
 
 
-// CONNECT FIREBASE
+// INITIALIZE FIREBASE
 
 const app = initializeApp(firebaseConfig);
-
 const auth = getAuth(app);
-
 const db = getFirestore(app);
 
 auth.languageCode = "en";
 
-
-// ELEMENTS
+let confirmationResult = null;
+let verifier = null;
 
 const nameInput = document.getElementById("name");
-
 const phoneInput = document.getElementById("phone");
-
 const otpInput = document.getElementById("otp");
-
 const status = document.getElementById("status");
-
 const sendBtn = document.getElementById("sendBtn");
-
 const verifyBtn = document.getElementById("verifyBtn");
-
 const verifyArea = document.getElementById("verify-area");
-
-
-// VARIABLES
-
-let confirmationResult = null;
-
-let recaptchaVerifier = null;
 
 
 // CREATE RECAPTCHA
 
-function createRecaptcha() {
-
-  recaptchaVerifier = new RecaptchaVerifier(
-    auth,
-    "recaptcha-container",
-    {
-      size: "normal"
-    }
-  );
-
+function createVerifier() {
+ verifier = new RecaptchaVerifier(
+  auth,
+  "recaptcha-container",
+  { size: "normal" }
+ );
+ return verifier.render();
 }
 
 
-// SEND SMS CODE
+// SEND SMS
 
 sendBtn.addEventListener("click", async () => {
 
-  const name = nameInput.value.trim();
+ const name = nameInput.value.trim();
+ const phone = phoneInput.value.trim();
 
-  const phone = phoneInput.value.trim();
+ if (!name || !phone) {
+  status.textContent = "Enter your name and phone number.";
+  return;
+ }
 
-  if (!name || !phone) {
+ if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+  status.textContent = "Use international format: +2519XXXXXXXX";
+  return;
+ }
 
-    status.textContent =
-      "Please enter your name and phone number.";
+ try {
+  sendBtn.disabled = true;
+  status.textContent = "Sending SMS...";
 
-    return;
-
+  if (!verifier) {
+   await createVerifier();
   }
 
-  if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+  confirmationResult = await signInWithPhoneNumber(
+   auth,
+   phone,
+   verifier
+  );
 
-    status.textContent =
-      "Use international phone format, e.g. +2519XXXXXXXX";
+  verifyArea.classList.remove("hidden");
+  status.textContent = "SMS sent. Enter your code.";
 
-    return;
+ } catch (error) {
+  status.textContent = error.message;
 
+  if (verifier) {
+   verifier.clear();
+   verifier = null;
   }
 
-  try {
-
-    sendBtn.disabled = true;
-
-    status.textContent = "Sending SMS...";
-
-    if (!recaptchaVerifier) {
-      createRecaptcha();
-    }
-
-    confirmationResult = await signInWithPhoneNumber(
-      auth,
-      phone,
-      recaptchaVerifier
-    );
-
-    verifyArea.classList.remove("hidden");
-
-    status.textContent =
-      "SMS sent. Enter your verification code.";
-
-  } catch (error) {
-
-    status.textContent = error.message;
-
-    if (recaptchaVerifier) {
-
-      recaptchaVerifier.clear();
-
-      recaptchaVerifier = null;
-
-    }
-
-  } finally {
-
-    sendBtn.disabled = false;
-
-  }
+ } finally {
+  sendBtn.disabled = false;
+ }
 
 });
 
 
-// VERIFY SMS AND REGISTER USER
+// VERIFY AND SAVE USER
 
 verifyBtn.addEventListener("click", async () => {
 
-  const name = nameInput.value.trim();
+ const name = nameInput.value.trim();
+ const otp = otpInput.value.trim();
 
-  const otp = otpInput.value.trim();
+ if (!name || !otp || !confirmationResult) {
+  status.textContent = "Enter your name and SMS code.";
+  return;
+ }
 
-  if (!name || !otp || !confirmationResult) {
+ try {
+  verifyBtn.disabled = true;
+  status.textContent = "Verifying...";
 
-    status.textContent =
-      "Please enter your name and SMS code.";
+  const result = await confirmationResult.confirm(otp);
 
-    return;
+  await setDoc(
+   doc(db, "users", result.user.uid),
+   {
+    name: name,
+    phone: result.user.phoneNumber
+   }
+  );
 
-  }
+  status.textContent = "Registration successful!";
 
-  try {
+  nameInput.disabled = true;
+  phoneInput.disabled = true;
+  otpInput.disabled = true;
+  sendBtn.disabled = true;
+  verifyArea.classList.add("hidden");
 
-    verifyBtn.disabled = true;
-
-    status.textContent = "Verifying your phone...";
-
-    // VERIFY SMS
-
-    const result = await confirmationResult.confirm(otp);
-
-    // SAVE USER IN FIRESTORE
-
-    await setDoc(
-      doc(db, "users", result.user.uid),
-      {
-        name: name,
-        phone: result.user.phoneNumber
-      }
-    );
-
-    status.textContent =
-      "Registration successful! Welcome to HighBingo.";
-
-    nameInput.disabled = true;
-
-    phoneInput.disabled = true;
-
-    otpInput.disabled = true;
-
-    sendBtn.disabled = true;
-
-    verifyArea.classList.add("hidden");
-
-  } catch (error) {
-
-    status.textContent = error.message;
-
-    verifyBtn.disabled = false;
-
-  }
+ } catch (error) {
+  status.textContent = error.message;
+  verifyBtn.disabled = false;
+ }
 
 });
 
 </script>
-
 </body>
 </html>
