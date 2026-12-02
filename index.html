@@ -2,250 +2,57 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>HighBingo</title>
-
-<style>
-* { box-sizing: border-box; }
-
-body {
-  font-family: Arial, sans-serif;
-  background: #edf1f7;
-  margin: 0;
-  padding: 20px;
-}
-
-.container {
-  max-width: 420px;
-  margin: 35px auto;
-  padding: 25px;
-  background: white;
-  border-radius: 15px;
-  box-shadow: 0 4px 15px #ccc;
-}
-
-h1 {
-  text-align: center;
-  color: #1746a2;
-}
-
-h3 { text-align: center; }
-
-input, button {
-  width: 100%;
-  padding: 14px;
-  margin: 10px 0;
-  border-radius: 8px;
-  font-size: 16px;
-}
-
-input { border: 1px solid #bbb; }
-
-button {
-  border: 0;
-  background: #1746a2;
-  color: white;
-  font-weight: bold;
-}
-
-button:disabled { opacity: .5; }
-
-#status {
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.hidden { display: none; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HighBingo</title>
 </head>
-
 <body>
 
-<div class="container">
+  <h1>HighBingo</h1>
+  <h2>Firebase Database Demo</h2>
 
-<h1>HIGHBINGO</h1>
-<h3>Create Account</h3>
+  <p>Firebase users collection is ready.</p>
 
-<input id="name" placeholder="Full Name">
+  <button id="showUsers">Show Database Users</button>
+  <div id="users"></div>
 
-<input
- id="phone"
- type="tel"
- placeholder="Phone: +2519XXXXXXXX"
->
+  <script type="module">
+    import { initializeApp }
+      from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 
-<div id="recaptcha-container"></div>
+    import {
+      getFirestore,
+      collection,
+      getDocs
+    } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
-<button id="sendBtn">SEND SMS CODE</button>
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.firebasestorage.app",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
 
-<div id="verify-area" class="hidden">
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
 
-<input
- id="otp"
- type="text"
- inputmode="numeric"
- placeholder="SMS Verification Code"
->
+    document.getElementById("showUsers").onclick = async () => {
+      const result = await getDocs(collection(db, "users"));
+      const output = document.getElementById("users");
 
-<button id="verifyBtn">VERIFY & REGISTER</button>
+      output.innerHTML = "";
 
-</div>
+      result.forEach((doc) => {
+        const user = doc.data();
+        const p = document.createElement("p");
+        p.textContent = "Document ID: " + doc.id +
+          " | Name: " + (user.fullName || "");
+        output.appendChild(p);
+      });
+    };
+  </script>
 
-<p id="status"></p>
-
-</div>
-
-<script type="module">
-
-import { initializeApp }
-from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-
-import {
- getAuth,
- RecaptchaVerifier,
- signInWithPhoneNumber
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-import {
- getFirestore,
- doc,
- setDoc
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-
-// FIREBASE CONFIG
-
-const firebaseConfig = {
- apiKey: "AIzaSyC2svWaUbqQpfYMvoiFZpYBXnUtO-imAjU",
- authDomain: "highbingo-4f1e5.firebaseapp.com",
- projectId: "highbingo-4f1e5",
- appId: "PASTE_YOUR_REAL_WEB_APP_ID_HERE"
-};
-
-
-// INITIALIZE FIREBASE
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-auth.languageCode = "en";
-
-let confirmationResult = null;
-let verifier = null;
-
-const nameInput = document.getElementById("name");
-const phoneInput = document.getElementById("phone");
-const otpInput = document.getElementById("otp");
-const status = document.getElementById("status");
-const sendBtn = document.getElementById("sendBtn");
-const verifyBtn = document.getElementById("verifyBtn");
-const verifyArea = document.getElementById("verify-area");
-
-
-// CREATE RECAPTCHA
-
-function createVerifier() {
- verifier = new RecaptchaVerifier(
-  auth,
-  "recaptcha-container",
-  { size: "normal" }
- );
- return verifier.render();
-}
-
-
-// SEND SMS
-
-sendBtn.addEventListener("click", async () => {
-
- const name = nameInput.value.trim();
- const phone = phoneInput.value.trim();
-
- if (!name || !phone) {
-  status.textContent = "Enter your name and phone number.";
-  return;
- }
-
- if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
-  status.textContent = "Use international format: +2519XXXXXXXX";
-  return;
- }
-
- try {
-  sendBtn.disabled = true;
-  status.textContent = "Sending SMS...";
-
-  if (!verifier) {
-   await createVerifier();
-  }
-
-  confirmationResult = await signInWithPhoneNumber(
-   auth,
-   phone,
-   verifier
-  );
-
-  verifyArea.classList.remove("hidden");
-  status.textContent = "SMS sent. Enter your code.";
-
- } catch (error) {
-  status.textContent = error.message;
-
-  if (verifier) {
-   verifier.clear();
-   verifier = null;
-  }
-
- } finally {
-  sendBtn.disabled = false;
- }
-
-});
-
-
-// VERIFY AND SAVE USER
-
-verifyBtn.addEventListener("click", async () => {
-
- const name = nameInput.value.trim();
- const otp = otpInput.value.trim();
-
- if (!name || !otp || !confirmationResult) {
-  status.textContent = "Enter your name and SMS code.";
-  return;
- }
-
- try {
-  verifyBtn.disabled = true;
-  status.textContent = "Verifying...";
-
-  const result = await confirmationResult.confirm(otp);
-
-  await setDoc(
-   doc(db, "users", result.user.uid),
-   {
-    name: name,
-    phone: result.user.phoneNumber
-   }
-  );
-
-  status.textContent = "Registration successful!";
-
-  nameInput.disabled = true;
-  phoneInput.disabled = true;
-  otpInput.disabled = true;
-  sendBtn.disabled = true;
-  verifyArea.classList.add("hidden");
-
- } catch (error) {
-  status.textContent = error.message;
-  verifyBtn.disabled = false;
- }
-
-});
-
-</script>
 </body>
 </html>
